@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校园智能失物招领系统 - 完整版</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:微软雅黑, sans-serif;}
+body{background:#f2f5f9;padding:20px;}
+.container{max-width:1100px;margin:auto;background:#fff;border-radius:16px;padding:25px;box-shadow:0 4px 20px rgba(0,0,0,0.08);position:relative;}
+h1{text-align:center;color:#222;margin-bottom:20px;}
+
+/* 创始人标识 */
+.founder{
+    text-align:center;
+    margin-top:30px;
+    padding-top:15px;
+    border-top:1px solid #eee;
+    font-size:14px;
+    color:#666;
+}
+.founder strong{
+    color:#3a7bff;
+    font-size:16px;
+}
+
+.search-box{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+.search-box input{flex:1;padding:10px 14px;border:1px solid #ddd;border-radius:8px;}
+.btn{padding:10px 16px;border:none;border-radius:8px;color:#fff;cursor:pointer;font-weight:bold;}
+.btn-blue{background:#3a7bff;}
+.btn-green{background:#20c997;}
+.btn-orange{background:#ff9800;}
+.btn-red{background:#f44336;}
+.btn-gray{background:#6c757d;}
+.menu{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;justify-content:center;}
+
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:999;}
+.modal-content{background:#fff;width:90%;max-width:500px;margin:80px auto;padding:25px;border-radius:12px;}
+.form-item{margin-bottom:15px;}
+.form-item label{display:block;margin-bottom:6px;font-weight:bold;}
+.form-item input,.form-item select,.form-item textarea{width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;}
+.form-item textarea{min-height:80px;resize:none;}
+
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #eee;}
+th{background:#f8f9fa;}
+.goods-img{width:50px;height:50px;border-radius:6px;object-fit:cover;cursor:pointer;}
+.status{padding:4px 8px;border-radius:4px;color:#fff;font-size:12px;}
+.wait{background:#ff9800;}
+.done{background:#20c997;}
+.operate button{padding:6px 10px;border:none;border-radius:4px;color:#fff;cursor:pointer;font-size:12px;margin-right:4px;}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🎓 校园智能失物招领系统（完整版）</h1>
+
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="搜索物品名称/地点/分类..." oninput="searchList()">
+    <button class="btn btn-blue" onclick="searchList()">搜索</button>
+  </div>
+
+  <div class="menu">
+    <button class="btn btn-blue" onclick="openLost()">📦 我丢失了物品</button>
+    <button class="btn btn-green" onclick="openFound()">🔍 我捡到了物品</button>
+    <button class="btn btn-orange" onclick="loadList()">🔄 刷新列表</button>
+    <button class="btn btn-red" onclick="clearAll()">🗑️ 清空数据</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>图片</th>
+          <th>类型</th>
+          <th>物品名称</th>
+          <th>分类</th>
+          <th>丢失/捡到地点</th>
+          <th>时间</th>
+          <th>状态</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="list"></tbody>
+    </table>
+  </div>
+
+  <!-- 创始人信息 -->
+  <div class="founder">
+     开发者：<strong>董程锦</strong>
+    <br>© 2026 校园失物招领系统 版权所有
+  </div>
+</div>
+
+<!-- 丢失物品弹窗 -->
+<div id="lostModal" class="modal">
+  <div class="modal-content">
+    <h3>发布丢失物品</h3>
+    <div class="form-item"><label>物品名称</label><input id="lostName"></div>
+    <div class="form-item"><label>物品分类</label>
+      <select id="lostCate">
+        <option>证件</option><option>电子产品</option><option>钥匙</option><option>钱包</option><option>衣物</option><option>学习用品</option><option>其他</option>
+      </select>
+    </div>
+    <div class="form-item"><label>丢失地点</label><input id="lostPlace"></div>
+    <div class="form-item"><label>详细描述</label><textarea id="lostDesc"></textarea></div>
+    <div class="form-item"><label>上传物品照片</label><input type="file" id="lostImg" accept="image/*"></div>
+    <button class="btn btn-blue" onclick="submitLost()">提交发布</button>
+    <button class="btn btn-gray" onclick="closeAllModal()">取消</button>
+  </div>
+</div>
+
+<!-- 捡到物品弹窗 -->
+<div id="foundModal" class="modal">
+  <div class="modal-content">
+    <h3>发布捡到物品</h3>
+    <div class="form-item"><label>物品名称</label><input id="foundName"></div>
+    <div class="form-item"><label>物品分类</label>
+      <select id="foundCate">
+        <option>证件</option><option>电子产品</option><option>钥匙</option><option>钱包</option><option>衣物</option><option>学习用品</option><option>其他</option>
+      </select>
+    </div>
+    <div class="form-item"><label>捡到地点</label><input id="foundPlace"></div>
+    <div class="form-item"><label>详细描述</label><textarea id="foundDesc"></textarea></div>
+    <div class="form-item"><label>上传物品照片</label><input type="file" id="foundImg" accept="image/*"></div>
+    <button class="btn btn-green" onclick="submitFound()">提交发布</button>
+    <button class="btn btn-gray" onclick="closeAllModal()">取消</button>
+  </div>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("campusLost") || "[]");
+
+function openLost(){document.getElementById("lostModal").style.display="block"}
+function openFound(){document.getElementById("foundModal").style.display="block"}
+function closeAllModal(){
+  document.getElementById("lostModal").style.display="none"
+  document.getElementById("foundModal").style.display="none"
+}
+
+function toBase64(fileInput,callback){
+  const file=fileInput.files[0];
+  if(!file){callback("");return}
+  const reader=new FileReader();
+  reader.onload=e=>callback(e.target.result);
+  reader.readAsDataURL(file);
+}
+
+function submitLost(){
+  let name=document.getElementById("lostName").value;
+  let place=document.getElementById("lostPlace").value;
+  if(!name||!place){alert("请填写名称与地点");return}
+  toBase64(document.getElementById("lostImg"),img=>{
+    data.unshift({
+      type:"丢失",name:name,cate:document.getElementById("lostCate").value,
+      place:place,desc:document.getElementById("lostDesc").value,
+      img:img,time:new Date().toLocaleString(),status:"待找回"
+    });
+    localStorage.setItem("campusLost",JSON.stringify(data));
+    alert("发布成功");
+    closeAllModal();
+    loadList();
+  })
+}
+
+function submitFound(){
+  let name=document.getElementById("foundName").value;
+  let place=document.getElementById("foundPlace").value;
+  if(!name||!place){alert("请填写名称与地点");return}
+  toBase64(document.getElementById("foundImg"),img=>{
+    data.unshift({
+      type:"捡到",name:name,cate:document.getElementById("foundCate").value,
+      place:place,desc:document.getElementById("foundDesc").value,
+      img:img,time:new Date().toLocaleString(),status:"待认领"
+    });
+    localStorage.setItem("campusLost",JSON.stringify(data));
+    alert("发布成功");
+    closeAllModal();
+    loadList();
+  })
+}
+
+function loadList(){
+  let html="";
+  data.forEach((item,index)=>{
+    html+=`
+    <tr>
+      <td>${item.img?`<img src="${item.img}" class="goods-img">`:"无图"}</td>
+      <td>${item.type}</td>
+      <td>${item.name}</td>
+      <td>${item.cate}</td>
+      <td>${item.place}</td>
+      <td>${item.time}</td>
+      <td><span class="status ${item.status.includes('待')?'wait':'done'}">${item.status}</span></td>
+      <td class="operate">
+        <button class="btn-green" onclick="changeStatus(${index})">已完成</button>
+        <button class="btn-red" onclick="delItem(${index})">删除</button>
+      </td>
+    </tr>`
+  });
+  document.getElementById("list").innerHTML=html;
+}
+
+function changeStatus(index){
+  data[index].status = data[index].type=="丢失"?"已找回":"已认领";
+  localStorage.setItem("campusLost",JSON.stringify(data));
+  loadList();
+}
+
+function delItem(index){
+  if(confirm("确定删除？")){
+    data.splice(index,1);
+    localStorage.setItem("campusLost",JSON.stringify(data));
+    loadList();
+  }
+}
+
+function clearAll(){
+  if(confirm("确定清空所有数据？")){
+    data=[];
+    localStorage.setItem("campusLost",JSON.stringify(data));
+    loadList();
+  }
+}
+
+function searchList(){
+  let key=document.getElementById("searchInput").value.toLowerCase();
+  let filter=data.filter(item=>
+    item.name.toLowerCase().includes(key)||
+    item.place.toLowerCase().includes(key)||
+    item.cate.toLowerCase().includes(key)
+  );
+  let html="";
+  filter.forEach((item,index)=>{
+    html+=`
+    <tr>
+      <td>${item.img?`<img src="${item.img}" class="goods-img">`:"无图"}</td>
+      <td>${item.type}</td>
+      <td>${item.name}</td>
+      <td>${item.cate}</td>
+      <td>${item.place}</td>
+      <td>${item.time}</td>
+      <td><span class="status ${item.status.includes('待')?'wait':'done'}">${item.status}</span></td>
+      <td class="operate">
+        <button class="btn-green" onclick="changeStatus(${index})">已完成</button>
+        <button class="btn-red" onclick="delItem(${index})">删除</button>
+      </td>
+    </tr>`
+  });
+  document.getElementById("list").innerHTML=html;
+}
+
+loadList();
+</script>
+</body>
+</html>
